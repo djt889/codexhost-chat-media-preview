@@ -1,0 +1,43 @@
+{
+  "manifestVersion": 2,
+  "id": "chat-media-preview",
+  "name": {
+    "en": "Chat Media Preview",
+    "zh-CN": "聊天媒体预览"
+  },
+  "version": "0.2.5",
+  "icon": "assets/icon.png",
+  "screenshots": [
+    "assets/player-desktop.jpg",
+    "assets/player-mobile.jpg",
+    "assets/settings-desktop.png",
+    "assets/settings-mobile.png"
+  ],
+  "description": {
+    "en": "Play local video and audio inside CodexHost Web chat on your computer or phone.",
+    "zh-CN": "在电脑和手机的 CodexHost 网页会话里直接播放本地视频和音频。"
+  },
+  "details": {
+    "en": "Inline local media with optional FFmpeg tools, adaptive MP4 segments, frame review, and server-generated waveforms.",
+    "zh-CN": "在 CodexHost 正文内预览本地音视频。FFmpeg 为可选组件，可在设置页检查和下载。支持分段播放、审片帧、缩略图、续播与播放诊断。"
+  },
+  "author": "JiuXia",
+  "categories": [
+    "interface",
+    "tools"
+  ],
+  "web": {
+    "apiVersion": 1,
+    "entry": "web/index.mjs",
+    "style": "web/style.css"
+  },
+  "backend": {
+    "apiVersion": 1,
+    "entry": "backend/index.mjs"
+  },
+  "page": {
+    "apiVersion": 1,
+    "entry": "page/index.mjs",
+    "style": "page/style.css"
+  }
+}

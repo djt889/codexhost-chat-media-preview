@@ -1,0 +1,960 @@
+[data-cx-web-ext-mount="chat-media-preview"].cmp-slot {
+  display: block;
+  margin: 6px 0 10px;
+}
+
+/* 卡片的“小房间”门框：里面怎么变都只在框里算，不连累整页重新排版。
+   铺满屏幕时要拿掉这层隔离，不然里面的“固定在屏幕上”会被关在框里。 */
+.cmp-host {
+  display: block;
+  max-width: 100%;
+}
+
+.cmp-host:not([data-pseudo]) {
+  contain: layout style;
+}
+
+.cmp-card {
+  --cmp-line: color-mix(in srgb, currentColor 9%, transparent);
+  --cmp-wash: color-mix(in srgb, currentColor 3.5%, transparent);
+  --cmp-muted: color-mix(in srgb, currentColor 52%, transparent);
+  box-sizing: border-box;
+  max-width: min(620px, 100%);
+  color: inherit;
+}
+
+.cmp-card:focus {
+  outline: none;
+}
+
+.cmp-card:focus-visible {
+  outline: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+  outline-offset: 3px;
+}
+
+.cmp-card button {
+  font-family: inherit;
+}
+
+.cmp-card button:focus-visible,
+.cmp-card input:focus-visible,
+.cmp-audio-visual:has(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.cmp-card svg {
+  display: block;
+}
+
+.cmp-video-card {
+  /* 不知道真实比例时，也按“520 宽、16:9”这套算法留白，
+     这样等尺寸问回来时高度基本不变，页面不会跳。 */
+  width: min(520px, 100%, var(--cmp-natural-width, 520px), calc(300px * var(--cmp-ratio, 1.7778)));
+  min-width: min(280px, 100%);
+  max-width: min(520px, 100%);
+}
+
+/* 宽度取“520、可用宽度、视频本身宽度、按 300 高换算的宽度”里最小的那个。 */
+.cmp-video-card .cmp-video-player .cmp-media {
+  width: 100%;
+  aspect-ratio: var(--cmp-ratio, 1.7778);
+  object-fit: contain;
+}
+
+.cmp-video-player {
+  container: cmp-video / inline-size;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--cmp-line);
+  border-radius: 12px;
+  background: #101010;
+  box-shadow: 0 1px 2px color-mix(in srgb, currentColor 5%, transparent);
+  color: white;
+}
+
+.cmp-video-player .cmp-media {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  max-height: 300px;
+  cursor: pointer;
+  /* 封面图按原比例铺满，不拉变形。 */
+  object-fit: contain;
+}
+
+.cmp-video-player[data-fullscreen="true"] {
+  display: grid;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+}
+
+.cmp-video-player[data-fullscreen="true"] .cmp-media {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+/* 网页内铺满：系统全屏用不了（比如 iPhone、手机内嵌页）时，卡片自己盖满整个屏幕。 */
+.cmp-card[data-pseudo="true"] {
+  position: fixed;
+  z-index: 2147483000;
+  inset: 0;
+  width: 100vw;
+  min-width: 0;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  background: #000;
+  color: white;
+}
+
+.cmp-card[data-pseudo="true"] .cmp-video-player {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+  box-shadow: none;
+}
+
+.cmp-card[data-pseudo="true"] .cmp-video-player .cmp-media {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+/* 全屏时控件离屏幕边远一点，躲开刘海和底部横条。 */
+.cmp-video-player:is([data-fullscreen="true"], [data-pseudo="true"]) .cmp-video-controls {
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: max(12px, env(safe-area-inset-left));
+}
+
+.cmp-video-player:is([data-fullscreen="true"], [data-pseudo="true"]) .cmp-media-info {
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+}
+
+/* 铺满时原来的位置留一块占位，聊天内容不会往上缩一截。 */
+.cmp-video-holder {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+.cmp-no-scroll,
+.cmp-no-scroll body {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+.cmp-video-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 999px;
+  background: rgb(18 18 18 / 58%);
+  color: white;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transform: translate(-50%, -50%);
+  transition: opacity .16s ease, transform .16s ease, background-color .16s ease;
+}
+
+.cmp-video-center:hover {
+  background: rgb(18 18 18 / 72%);
+  transform: translate(-50%, -50%) scale(1.04);
+}
+
+.cmp-video-player[data-playing="true"] .cmp-video-center {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cmp-video-center svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.cmp-video-status {
+  position: absolute;
+  z-index: 2;
+  top: calc(50% + 30px);
+  left: 50%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(12 12 12 / 62%);
+  color: rgb(255 255 255 / 86%);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmp-video-status[hidden] {
+  display: none;
+}
+
+/* 出错时让重试键占中间，提示放在上方，避免压到窄卡底部的进度条。 */
+.cmp-video-player:has(button.cmp-video-status:not([hidden])) .cmp-video-center {
+  display: none;
+}
+
+.cmp-video-player:has(button.cmp-video-status:not([hidden])) div.cmp-video-status {
+  top: calc(50% - 28px);
+  transform: translate(-50%, -50%);
+}
+
+button.cmp-video-status {
+  top: 50% !important;
+  padding: 6px 14px;
+  border: 1px solid rgb(255 255 255 / 30%);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+
+/* 点了播放还没出画面时转的那个圈。 */
+.cmp-video-spinner {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  border: 2px solid rgb(255 255 255 / 24%);
+  border-top-color: rgb(255 255 255 / 92%);
+  border-radius: 999px;
+  margin: -15px 0 0 -15px;
+  animation: cmp-spin .72s linear infinite;
+  pointer-events: none;
+}
+
+.cmp-video-spinner[hidden] {
+  display: none;
+}
+
+/* 画质按钮：手机上显示现在用的是流畅版还是原画。 */
+.cmp-video-quality {
+  flex: none;
+  height: 22px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+  color: inherit;
+  font: inherit;
+  font-size: 10px;
+  line-height: 22px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cmp-video-quality[hidden] {
+  display: none;
+}
+
+.cmp-video-quality[data-lite="false"] {
+  background: rgb(255 255 255 / 26%);
+}
+
+/* 按钮各占自己的宽度，进度条拿剩下的空间。 */
+
+.cmp-video-controls > * {
+  flex: none;
+}
+
+.cmp-video-controls > .cmp-video-progress {
+  flex: 1 1 0;
+}
+
+/* 转圈的时候中间那个大播放键先让开，免得两个东西叠在一起。 */
+.cmp-video-player[data-busy="true"] .cmp-video-center {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes cmp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmp-video-spinner {
+    animation-duration: 2s;
+  }
+}
+
+.cmp-video-card:not([data-sized="true"]) .cmp-video-player:not([data-fullscreen="true"], [data-pseudo="true"]) {
+  aspect-ratio: 1.7778;
+}
+
+.cmp-video-controls {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  overflow: hidden;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 3px 5px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 999px;
+  background: rgb(12 12 12 / 58%);
+  opacity: .72;
+  backdrop-filter: blur(12px);
+  transition: opacity .16s ease, transform .16s ease;
+}
+
+.cmp-video-player[data-playing="false"] .cmp-video-controls {
+  opacity: 1;
+}
+
+/* 有鼠标的电脑：鼠标移上去或用键盘选中时显示控件，播放中移开就收起。 */
+@media (hover: hover) {
+  .cmp-video-player:hover .cmp-video-controls,
+  .cmp-video-player:has(:focus-visible) .cmp-video-controls {
+    opacity: 1;
+  }
+
+  .cmp-video-player[data-playing="true"]:not(:hover):not(:has(:focus-visible)) .cmp-video-controls {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(4px);
+  }
+}
+
+
+.cmp-video-button {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+}
+
+.cmp-video-button:hover {
+  background: rgb(255 255 255 / 13%);
+}
+
+.cmp-video-button svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.45;
+}
+
+.cmp-video-play svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+.cmp-video-time {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgb(255 255 255 / 76%);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cmp-video-progress {
+  --cmp-progress: 0%;
+  --cmp-buffered: 0%;
+  width: 100%;
+  min-width: 0;
+  box-sizing: content-box;
+  height: 3px;
+  margin: 0;
+  border-radius: 999px;
+  /* 三段：已播放的亮白、已缓冲的半透明、还没下载的最暗。 */
+  background:
+    linear-gradient(to right, rgb(255 255 255 / 92%) var(--cmp-progress), transparent var(--cmp-progress)),
+    linear-gradient(to right, rgb(255 255 255 / 45%) var(--cmp-buffered), transparent var(--cmp-buffered)),
+    linear-gradient(to right, rgb(255 255 255 / 22%) 100%, rgb(255 255 255 / 22%) 100%);
+  appearance: none;
+  cursor: pointer;
+}
+
+.cmp-video-progress::-webkit-slider-thumb {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  border-radius: 999px;
+  background: white;
+  appearance: none;
+}
+
+.cmp-video-progress::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  border-radius: 999px;
+  background: white;
+}
+
+.cmp-video-rate,
+.cmp-audio-rate {
+  height: 22px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cmp-video-rate {
+  color: rgb(255 255 255 / 82%);
+}
+
+.cmp-video-rate:hover {
+  background: rgb(255 255 255 / 13%);
+  color: white;
+}
+
+.cmp-audio-rate {
+  color: var(--cmp-muted);
+}
+
+.cmp-audio-rate:hover {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  color: inherit;
+}
+
+.cmp-media-info {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  padding: 3px 7px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 999px;
+  background: rgb(12 12 12 / 62%);
+  color: rgb(255 255 255 / 86%);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+  transition: opacity .15s ease, transform .15s ease;
+  transform: translateY(-3px);
+}
+
+.cmp-card:is(:hover, :focus-within) .cmp-media-info:not([hidden]) {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.cmp-audio-card {
+  container: cmp-audio / inline-size;
+  position: relative;
+  max-width: min(460px, 100%);
+  padding: 5px 11px 5px 5px;
+  border: 1px solid var(--cmp-line);
+  border-radius: 16px;
+  background: var(--cmp-wash);
+}
+
+.cmp-audio-player {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  min-height: 34px;
+}
+
+.cmp-audio-player audio {
+  display: none;
+}
+
+.cmp-audio-toggle {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--cmp-line, color-mix(in srgb, currentColor 9%, transparent));
+  border-radius: 999px;
+  background: Canvas;
+  color: CanvasText;
+  cursor: pointer;
+  transition: background-color .15s ease, transform .15s ease;
+}
+
+.cmp-audio-toggle:hover {
+  background: color-mix(in srgb, currentColor 6%, Canvas);
+}
+
+.cmp-audio-toggle:active {
+  transform: scale(.96);
+}
+
+.cmp-audio-toggle svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+.cmp-audio-visual {
+  position: relative;
+  height: 30px;
+  min-width: 0;
+}
+
+.cmp-audio-spectrum {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cmp-audio-progress {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cmp-audio-time {
+  min-width: 0;
+  max-width: 110px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--cmp-muted, color-mix(in srgb, currentColor 52%, transparent));
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cmp-error {
+  padding: 8px 10px;
+  color: #d14343;
+  font-size: 12px;
+}
+.cmp-audio-player .cmp-media-info {
+  top: auto;
+  bottom: calc(100% + 6px);
+  left: 0;
+  border-color: var(--cmp-line);
+  background: Canvas;
+  color: var(--cmp-muted);
+  box-shadow: 0 6px 18px color-mix(in srgb, currentColor 10%, transparent);
+  backdrop-filter: none;
+}
+
+
+/* 手机和平板：手指比鼠标粗，按钮放大；没有“鼠标移上去”，改成点一下画面叫出控件。 */
+@media (hover: none) and (pointer: coarse) {
+  .cmp-video-card {
+    min-width: min(260px, 100%);
+  }
+
+  .cmp-video-controls {
+    right: 6px;
+    bottom: 6px;
+    left: 6px;
+    min-height: 40px;
+    gap: 6px;
+    padding: 3px 6px;
+  }
+
+  .cmp-video-button {
+    width: 34px;
+    height: 34px;
+  }
+
+  .cmp-video-button svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .cmp-video-center {
+    width: 52px;
+    height: 52px;
+  }
+
+  .cmp-video-center svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .cmp-video-rate,
+  .cmp-audio-rate {
+    height: 30px;
+    min-width: 36px;
+    font-size: 11px;
+  }
+
+  /* 看着和电脑一样细，但上下留出能点到的空白，手指照样好拖。 */
+  .cmp-video-progress {
+    height: 3px;
+    padding: 11px 0;
+    background-clip: content-box;
+  }
+
+  .cmp-video-progress::-webkit-slider-thumb {
+    width: 10px;
+    height: 10px;
+  }
+
+  .cmp-video-progress::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
+  }
+
+
+  .cmp-video-spinner {
+    width: 34px;
+    height: 34px;
+    margin: -17px 0 0 -17px;
+  }
+
+  /* 手机上“悬停”会粘住，所以播放时控件先收起；点一下画面叫出来，再点按钮才算数，免得误触。 */
+  .cmp-video-player[data-playing="true"] .cmp-video-controls {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(4px);
+  }
+
+  .cmp-video-player[data-playing="true"][data-reveal="true"] .cmp-video-controls,
+  .cmp-video-player[data-playing="false"] .cmp-video-controls {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .cmp-video-center:hover {
+    background: rgb(18 18 18 / 58%);
+    transform: translate(-50%, -50%);
+  }
+
+  /* 播放中叫出控件时，中间也露出暂停键，手机上暂停就点它。 */
+  .cmp-video-player[data-playing="true"][data-reveal="true"]:not([data-busy="true"]) .cmp-video-center {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .cmp-audio-card {
+    padding: 6px 12px 6px 6px;
+  }
+
+  .cmp-audio-player {
+    grid-template-columns: 38px minmax(0, 1fr) auto auto;
+    gap: 8px;
+    min-height: 40px;
+  }
+
+  .cmp-audio-toggle {
+    width: 38px;
+    height: 38px;
+  }
+
+  .cmp-audio-visual {
+    height: 36px;
+  }
+
+
+  /* 手机上没法悬停看信息，所以点过的卡片（暂停时）直接显示。 */
+  .cmp-card:focus-within .cmp-media-info:not([hidden]),
+  .cmp-card:focus .cmp-media-info:not([hidden]) {
+    opacity: 1;
+    transform: none;
+  }
+
+  .cmp-video-player[data-playing="true"]:not([data-reveal="true"]) .cmp-media-info {
+    opacity: 0 !important;
+  }
+
+  /* 点按钮时不要出现系统的灰色闪块。 */
+  .cmp-card button,
+  .cmp-card input,
+  .cmp-card video {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+}
+
+/* 按播放器宽度收起次要按钮，聊天栏和全屏各用自己的宽度。 */
+@container cmp-video (width < 420px) {
+  .cmp-video-time {
+    display: none;
+  }
+}
+
+@container cmp-video (width < 340px) {
+  .cmp-video-quality {
+    display: none;
+  }
+}
+
+@container cmp-video (width < 300px) {
+  .cmp-video-mute {
+    display: none;
+  }
+}
+
+@container cmp-video (width < 250px) {
+  .cmp-video-rate {
+    display: none;
+  }
+}
+
+@container cmp-audio (width < 320px) {
+  .cmp-audio-player {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .cmp-audio-time {
+    display: none;
+  }
+
+  .cmp-audio-player[data-busy="true"] .cmp-audio-time {
+    display: block;
+    grid-column: 1 / -1;
+    max-width: none;
+    text-align: center;
+  }
+}
+
+@container cmp-audio (width < 230px) {
+  .cmp-audio-player {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .cmp-audio-rate {
+    display: none;
+  }
+}
+
+.cmp-diagnostic:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.cmp-diagnostic span {
+  flex: 1 1 140px;
+  overflow-wrap: anywhere;
+}
+
+.cmp-diagnostic button {
+  padding: 5px 9px;
+  border: 1px solid var(--cmp-line);
+  border-radius: 8px;
+  background: var(--cmp-wash);
+  color: inherit;
+  cursor: pointer;
+}
+
+.cmp-diagnostic textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 12em;
+  color: inherit;
+  background: var(--cmp-wash);
+  border: 1px solid var(--cmp-line);
+  font: inherit;
+}
+
+.cmp-audio-error:not([hidden]) {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px;
+  color: #d14343;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.cmp-audio-error button {
+  flex: none;
+  padding: 5px 9px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.cmp-audio-error span {
+  min-width: 0;
+}
+
+/* 键盘选中控件时，手指操作的自动隐藏也要让开。 */
+.cmp-card:focus-visible .cmp-video-player .cmp-video-controls,
+.cmp-video-player:has(:focus-visible) .cmp-video-controls {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.cmp-video-player[data-playing="true"]:not([data-busy="true"]) .cmp-video-center:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cmp-video-player .cmp-media-info[role="button"]:not([hidden]) {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.cmp-video-player .cmp-media-info[role="button"]:focus-visible {
+  opacity: 1;
+  outline: 2px solid white;
+}
+
+.cmp-review-panel,
+.cmp-review-image,
+.cmp-review-thumbnail {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.cmp-review-panel[hidden],
+.cmp-review-image[hidden],
+.cmp-review-thumbnail[hidden],
+.cmp-review-panel [hidden] {
+  display: none;
+}
+
+.cmp-review-image {
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: black;
+  pointer-events: none;
+}
+
+.cmp-review-thumbnail {
+  bottom: 54px;
+  z-index: 4;
+  width: min(144px, 65%);
+  max-height: 55%;
+  object-fit: contain;
+  background: #111;
+  border-radius: 6px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.cmp-review-panel {
+  z-index: 5;
+  top: 4px;
+  left: 4px;
+  width: min(360px, calc(100% - 8px));
+  max-height: calc(100% - 58px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: rgb(22 22 22 / 90%);
+  border-radius: 8px;
+  padding: 6px;
+  color: white;
+  font: 12px/1.5 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cmp-review-panel button {
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 13%);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.cmp-review-panel button:disabled {
+  opacity: .45;
+}
+
+.cmp-review-details,
+.cmp-review-caption {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.cmp-review-report {
+  margin: 6px 0;
+  white-space: pre-wrap;
+  font: inherit;
+  user-select: text;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .cmp-video-player[data-playing="true"]:not([data-reveal="true"]) .cmp-media-info[role="button"]:not(:focus-visible) {
+    pointer-events: none;
+  }
+  .cmp-video-player[data-playing="false"] .cmp-media-info[role="button"]:not([hidden]) {
+    opacity: .88;
+    transform: none;
+  }
+}
